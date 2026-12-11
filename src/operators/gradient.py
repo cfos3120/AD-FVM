@@ -49,9 +49,9 @@ class Gradient_Operator():
                                      input_field=cls._input_field, 
                                      boundary_item=BC_item, 
                                      field_type=cls.field_type)
-            if face_values is None:
-                continue
-            else:
+            if face_values is not None:
+            #     continue
+            # else:
                 gradient = torch.einsum('btfd,fe->btfed', face_values, cls._mesh.Sf[BC_item.face_idx])
                 cls.grad_field.index_add_(2,  cls._mesh.face_owners[BC_item.face_idx], gradient)
 

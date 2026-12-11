@@ -79,7 +79,10 @@ if __name__ == '__main__':
             pde_losses = Physics.compute(out.unsqueeze(1), Re=input_f[0], volume_weighted=True)
             pde_loss = torch.stack(pde_losses).mean()
             
-            training_loss = pde_loss * pde_weighting + data_loss * data_weighting
+            if pde_weighting != 0:
+                training_loss = pde_loss * pde_weighting + data_loss * data_weighting
+            else:
+                training_loss = data_loss * data_weighting
             
             train_cumu_loss += training_loss.item()
             data_cumu_loss += data_loss.item()
@@ -87,7 +90,8 @@ if __name__ == '__main__':
             training_loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1000)
             optimizer.step()
-            
+        scheduler.step()
+
         with torch.no_grad():
             test_cumu_loss = 0
             for batch in test_dataloader:

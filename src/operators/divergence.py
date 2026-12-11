@@ -45,8 +45,8 @@ class Divergence_Operator():
                                      input_field=cls._input_field, 
                                      boundary_item=BC_item, 
                                      field_type=cls.field_type)
-            if face_values is None:
-                continue
-            else:
+            if face_values is not None:
+            #     continue
+            # else:
                 divergence = torch.einsum('btfd,fd->btf', face_values, cls._mesh.Sf[BC_item.face_idx]).unsqueeze(-1) * face_values
                 cls.divg_field.index_add_(2,  cls._mesh.face_owners[BC_item.face_idx], divergence)
