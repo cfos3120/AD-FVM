@@ -2,6 +2,7 @@ from abc import abstractmethod
 from typing import Literal, List
 import torch
 import time
+import numpy as np
 
 class FVM_Mesh():
 
@@ -152,16 +153,16 @@ class FVM_Mesh():
         def _assign_bc(self, 
                        bc_type:Literal['noSlip', 'zeroGradient', 'fixedValue'], 
                        flow_metric:Literal['U', 'p'],
-                       value: float | list | None = None,
+                       value: float | list | np.ndarray | None = None,
                        ):
             if bc_type == 'fixedValue':
                 assert value is not None
 
             if flow_metric == 'U':
-                assert isinstance(value, list)
+                assert isinstance(value, (list,np.ndarray)) or bc_type != 'fixedValue'
                 self._assign_U_bc(bc_type,value)
             elif flow_metric == 'p':
-                assert isinstance(value, float)
+                assert isinstance(value, float) or bc_type != 'fixedValue'
                 self._assign_p_bc(bc_type,value)
 
         def _assign_face_idx(self, face_idx):
@@ -169,14 +170,17 @@ class FVM_Mesh():
 
         def _assign_U_bc(self, 
                          bc_type:Literal['noSlip', 'zeroGradient', 'fixedValue'],
-                         value:list
+                         value:list | np.ndarray
                          ):
             self.U_type = bc_type
-            self.U_value = value[:self.dim] if isinstance(value, list) else value
+            U_value = value[:self.dim] if isinstance(value, (list, np.ndarray)) else value
+            if isinstance(U_value, np.ndarray):
+                U_value = list(U_value)
+            self.U_value = U_value
 
         def _assign_p_bc(self, 
                          bc_type:Literal['noSlip', 'zeroGradient', 'fixedValue'],
-                         value:float
+                         value:float | None
                          ):
             self.p_type = bc_type
             self.p_value = value
