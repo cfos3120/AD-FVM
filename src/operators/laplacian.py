@@ -78,9 +78,8 @@ class Laplacian_Operator():
                                      input_field=cls._input_field, 
                                      boundary_item=BC_item, 
                                      field_type=cls.field_type)
-            if face_grads is None:
-                continue
-            else:
+            
+            if face_grads is not None:
                 idx = BC_item.face_idx
                 face_grads /= cls._mesh.d_mag[idx].reshape(1,1,-1,1)
                 diffusion = face_grads*(cls._mesh.delta_mag[idx]*cls._mesh.Sf_mag[idx]).reshape(1,1,-1,1)
@@ -91,11 +90,9 @@ class Laplacian_Operator():
     def boundary_flux_correction(cls):
         for BC_item in cls._mesh.bc_conditions:
             idx = BC_item.face_idx
+            
             if BC_item.metric_type(cls.field_type) in ['fixedValue', 'noSlip']:
                 grad_values = cls._grad_field[:,:,cls._mesh.face_owners[idx],...].unflatten(dim=-1, sizes=(cls._mesh.dim, cls._mesh.dim))
-            if grad_values is None:
-                continue
-            else:
                 orth_f = cls._mesh.k_vector[idx]
                 diffusion = torch.einsum('fd, btfde-> btfe',orth_f, grad_values)*cls._mesh.Sf_mag[idx].reshape(1,1,-1,1)
                 cls.lapl_field.index_add_(2,  cls._mesh.face_owners[BC_item.face_idx], diffusion)
