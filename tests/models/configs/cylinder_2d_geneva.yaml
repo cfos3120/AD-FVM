@@ -3,12 +3,13 @@ parameters:
   
   # Net Parameters
   model_name: 'GenevaNOT'
+  #model_save: 'tests/models/trained_models/checkpoint_epoch_1000.pth'
   n_experts: 1
   n_head: 2
   n_layers: 3
   n_hidden: 32
   attn_dropout: 0.3
-  attn_type: flash
+  attn_type: base
 
   # Training Parameters
   optimizer: adam
@@ -20,6 +21,7 @@ parameters:
   data_weighting: 50
   pde_loss_weight: 5.656854248
   seed: 42
+  harmonic_cone: True
 
   # Cyclic Learning rate args
   init_lr: 0.001
