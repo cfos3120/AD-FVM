@@ -11,6 +11,7 @@ from src import OpenFoam_Mesh
 from src import Physics_loss_controller
 from .utils import LpLoss, get_GNOT_model, get_dataset_loaders, create_save_dir
 from .validation import validate
+from .harmonic import HARMONIC
 
 # load configuration from json
 parser = argparse.ArgumentParser("TRAIN THE FLASH GNOT TRANSFORMER")
@@ -29,6 +30,8 @@ if __name__ == '__main__':
     NOTE This is very important for training convergence. AD-FVM offers a field-gradient loss calculation for training.
          This script only demonstrates how it is used and does not intend to improve physics-informed training.
          Different random numbers (as used in model initialization) may not reproduce results similar to the paper.
+
+         TODO: Need to verify this, recent fixes may have rendered this statement useless
     '''
     torch.cuda.empty_cache()
     torch.cuda.manual_seed_all(params['seed'])
@@ -59,7 +62,13 @@ if __name__ == '__main__':
     # Setup Training Utilities
     data_weighting, pde_weighting = params.get('data_weighting',1), params.get('pde_loss_weight',0)
     optimizer = torch.optim.Adam(model.parameters(), params['learning_rate'])
-    scheduler = schedulers.OneCycleLR(optimizer, max_lr=params['init_lr'], total_steps=params['epochs'],
+    if params.get('harmonic_cone', False):
+        inter_optimizer = torch.optim.SGD(model.parameters(), lr=params['learning_rate'])
+        optimizer = HARMONIC(inter_optimizer, model)
+    else:
+        optimizer = torch.optim.Adam(model.parameters(), params['learning_rate'])
+    scheduler = schedulers.OneCycleLR(inter_optimizer if params.get('harmonic_cone', False) else optimizer, 
+                                      max_lr=params['init_lr'], total_steps=params['epochs'],
                                       **{k: params[k] for k in ['div_factor', 'pct_start', 'final_div_factor'] if k in params}
                                       )
     Loss_fn = LpLoss()
@@ -75,18 +84,24 @@ if __name__ == '__main__':
 
             out = model(x=x, inputs=input_f)
             data_loss = Loss_fn(out,y)
-
-            pde_losses = Physics.compute(out.unsqueeze(1), Re=input_f[0], volume_weighted=True)
-            pde_loss = torch.stack(pde_losses).mean()
-            
-            training_loss = pde_loss * pde_weighting + data_loss * data_weighting
-            
-            train_cumu_loss += training_loss.item()
             data_cumu_loss += data_loss.item()
 
-            training_loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1000)
-            optimizer.step()
+            pde_losses = Physics.compute(out.unsqueeze(1), Re=input_f[0], volume_weighted=True)
+            if params.get('harmonic_cone', False):
+                training_loss = [data_loss, *pde_losses]
+                pde_loss = torch.stack(pde_losses).mean()
+                training_loss_record = pde_loss.item() * pde_weighting + data_loss.item() * data_weighting
+                optimizer.step(training_loss)
+                
+            else:
+                pde_loss = torch.stack(pde_losses).mean()
+                training_loss = pde_loss * pde_weighting + data_loss * data_weighting
+                training_loss_record = training_loss.item()
+                training_loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1000)
+                optimizer.step()
+            
+            train_cumu_loss += training_loss_record
             
         with torch.no_grad():
             test_cumu_loss = 0
