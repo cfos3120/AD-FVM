@@ -82,7 +82,10 @@ def get_GNOT_model(dataset_params, params):
                     attn_type=params['attn_type'],
                     **{k: params[k] for k in ['rnn_input_i', 'rollout_steps', 'in_timesteps'] if k in params}
                     )
-    
+    if params.get('model_save', False):
+        print(f'Loading Model from {params["model_save"]}')
+        model.load_state_dict(torch.load(params['model_save'], map_location=torch.device('cpu')).get('model_state_dict'))
+
     return model
 
 
