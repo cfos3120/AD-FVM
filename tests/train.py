@@ -6,10 +6,11 @@ import sys
 import os
 import yaml
 import argparse
+import time
 
 from src import OpenFoam_Mesh
 from src import Physics_loss_controller
-from .utils import LpLoss, get_GNOT_model, get_dataset_loaders, create_save_dir
+from .utils import LpLoss, get_GNOT_model,get_Transolver_model, get_dataset_loaders, create_save_dir
 from .validation import validate
 from .harmonic import HARMONIC
 
@@ -54,7 +55,10 @@ if __name__ == '__main__':
     
     # Setup Model
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    model = get_GNOT_model(dataset_params=dataset_params, params=params).to(device)
+    if params['model_name'] == 'Transolver+':
+        model = get_GNOT_model(dataset_params=dataset_params, params=params).to(device)
+    else:
+        model = get_Transolver_model(dataset_params=dataset_params, params=params).to(device)
 
     # Move FVM framework to device
     Mesh.to(device)
@@ -63,7 +67,7 @@ if __name__ == '__main__':
     data_weighting, pde_weighting = params.get('data_weighting',1), params.get('pde_loss_weight',0)
     optimizer = torch.optim.Adam(model.parameters(), params['learning_rate'])
     if params.get('harmonic_cone', False):
-        inter_optimizer = torch.optim.SGD(model.parameters(), lr=params['learning_rate'])
+        inter_optimizer = torch.optim.Adam(model.parameters(), params['learning_rate'])#torch.optim.SGD(model.parameters(), lr=params['learning_rate'])
         optimizer = HARMONIC(inter_optimizer, model)
     else:
         optimizer = torch.optim.Adam(model.parameters(), params['learning_rate'])
@@ -74,6 +78,7 @@ if __name__ == '__main__':
     Loss_fn = LpLoss()
     
     # Training Loop
+    t1 = time.perf_counter()
     for epoch in range(params['epochs']):
         train_cumu_loss = 0
         data_cumu_loss = 0
@@ -115,6 +120,7 @@ if __name__ == '__main__':
         train_cumu_loss /= len(train_dataloader)
         data_cumu_loss /= len(train_dataloader)
         test_cumu_loss /= len(test_dataloader)
+        print(f"{epoch:6}/{params['epochs']} | {(time.perf_counter()-t1):10.3f}")
         print(f"{epoch:6}/{params['epochs']} | Train Loss: {train_cumu_loss:10.4f} | Train Data Loss: {data_cumu_loss:7.4f} | Test Data Loss: {test_cumu_loss:7.4f}")
 
     print('Training Complete')

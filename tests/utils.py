@@ -89,6 +89,27 @@ def get_GNOT_model(dataset_params, params):
     return model
 
 
+def get_Transolver_model(dataset_params, params):
+    if params['model_name'] == 'Transolver+':
+        from .models.transolver_plus import Model
+    else:
+        raise NotImplementedError(f'For Function <get_Transolver_model> parameter {params['model_name']} not valid.')
+    
+    model = Model(n_hidden=params['n_hidden'], n_layers=params['n_layers'], space_dim=dataset_params['space_dim'],
+                fun_dim=0, cond_num=len(dataset_params['branch_sizes']),
+                n_head=params['n_head'],
+                mlp_ratio=2, out_dim=dataset_params['output_dim'],
+                slice_num=32,
+                unified_pos=False,
+                dropout=params['attn_dropout'])
+    
+    if params.get('model_save', False):
+        print(f'Loading Model from {params["model_save"]}')
+        model.load_state_dict(torch.load(params['model_save'], map_location=torch.device('cpu')).get('model_state_dict'))
+
+    return model
+
+
 def basic_re_n_dataset_split(dataset_params)-> Tuple[Tuple[torch.Tensor]]:
 
     data_path = dataset_params['dataset_dir']
