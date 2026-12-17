@@ -26,4 +26,5 @@ class HARMONIC(Optimizer):
        
         self.zero_grad(set_to_none=False)
         apply_gradient_vector(self.model, g_InDO)
+        torch.nn.utils.clip_grad_norm_(self.model.parameters(), max_norm=1000)
         self.optimizer.step()
