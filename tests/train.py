@@ -55,7 +55,7 @@ if __name__ == '__main__':
     
     # Setup Model
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    if params['model_name'] == 'Transolver+':
+    if params['model_name'] != 'Transolver+':
         model = get_GNOT_model(dataset_params=dataset_params, params=params).to(device)
     else:
         model = get_Transolver_model(dataset_params=dataset_params, params=params).to(device)
@@ -107,7 +107,9 @@ if __name__ == '__main__':
                 optimizer.step()
             
             train_cumu_loss += training_loss_record
-            
+        
+        scheduler.step()
+        
         with torch.no_grad():
             test_cumu_loss = 0
             for batch in test_dataloader:
