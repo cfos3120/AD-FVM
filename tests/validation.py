@@ -50,7 +50,10 @@ def validate(ckpt, config):
 
     # Setup Model
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    model = get_GNOT_model(dataset_params=dataset_params, params=params)
+    if params['model_name'] != 'Transolver+':
+        model = get_GNOT_model(dataset_params=dataset_params, params=params).to(device)
+    else:
+        model = get_Transolver_model(dataset_params=dataset_params, params=params).to(device)
     
     if torch.cuda.device_count() > 1:
         model = torch.nn.DataParallel(model)
@@ -127,5 +130,4 @@ if __name__ == '__main__':
         ckpt, config = legacy_load_model(args.ckpt_path, args.config_path)
     
     validate(ckpt, config)
-    
 

@@ -93,7 +93,7 @@ def get_Transolver_model(dataset_params, params):
     if params['model_name'] == 'Transolver+':
         from .models.transolver_plus import Model
     else:
-        raise NotImplementedError(f'For Function <get_Transolver_model> parameter {params['model_name']} not valid.')
+        raise NotImplementedError(f'For Function <get_Transolver_model> parameter {params["model_name"]} not valid.')
     
     model = Model(n_hidden=params['n_hidden'], n_layers=params['n_layers'], space_dim=dataset_params['space_dim'],
                 fun_dim=0, cond_num=len(dataset_params['branch_sizes']),
